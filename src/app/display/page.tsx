@@ -13,6 +13,7 @@ import { createSignalingClient, type SignalingClient } from '@/lib/signaling-cli
 import {
   buildCacheKey,
   fetchJsonWithCache,
+  GAPLESS_CSS,
   preloadDisplayWidgetComponent,
   WidgetRenderer,
 } from '@firstform/campus-hub-engine';
@@ -521,7 +522,9 @@ function DisplayContent() {
   }, [viewport, REF_WIDTH]);
 
   // Grid margin matches the editor formula: height * 0.0075
-  const gridMargin = Math.max(2, Math.round(REF_HEIGHT * 0.0075));
+  const gridMargin = config.gapless ? 0 : Math.max(2, Math.round(REF_HEIGHT * 0.0075));
+  // One screen pixel of overlap, so scaling leaves no hairline between widgets.
+  const bleed = config.gapless ? -1 / scale : 0;
 
   useEffect(() => {
     layout.forEach((widget) => preloadDisplayWidgetComponent(widget.type));
@@ -569,9 +572,11 @@ function DisplayContent() {
             </div>
           )}
 
+          {config.gapless && <style>{GAPLESS_CSS}</style>}
           {/* CSS Grid Layout — fixed px spacing matches the editor exactly */}
           <div
             className={`flex-1 min-h-0${config.comingSoon ? ' blur-sm grayscale pointer-events-none select-none' : ''}`}
+            data-gapless={config.gapless ? '' : undefined}
             style={{
               display: 'grid',
               gridTemplateColumns: `repeat(${gridCols}, 1fr)`,
@@ -583,10 +588,12 @@ function DisplayContent() {
             {layout.map((widget) => (
               <div
                 key={widget.id}
-                className="min-w-0 min-h-0 overflow-hidden rounded-xl"
+                className={`min-w-0 min-h-0 overflow-hidden${config.gapless ? '' : ' rounded-xl'}`}
                 style={{
                   gridColumn: `${widget.x + 1} / span ${widget.w}`,
                   gridRow: `${widget.y + 1} / span ${widget.h}`,
+                  marginRight: bleed,
+                  marginBottom: bleed,
                   backgroundColor:
                     widget.type === 'events-list' || widget.type === 'clock'
                       ? `${config.theme.primary}40`

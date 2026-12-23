@@ -45,6 +45,8 @@ export interface DisplayConfig {
   schoolName: string;
   tickerEnabled: boolean;
   comingSoon?: boolean;
+  /** Widgets touch each other and the edge of the screen, with square corners. */
+  gapless?: boolean;
   gridRows?: number;
   gridCols?: number;
   logo?: LogoConfig;
@@ -132,6 +134,7 @@ export function normalizeConfig(raw: Partial<DisplayConfig> | null | undefined):
     tickerEnabled:
       typeof safe.tickerEnabled === 'boolean' ? safe.tickerEnabled : DEFAULT_CONFIG.tickerEnabled,
     comingSoon: safe.comingSoon === true ? true : undefined,
+    gapless: safe.gapless === true ? true : undefined,
     gridRows:
       typeof safe.gridRows === 'number' && Number.isFinite(safe.gridRows)
         ? safe.gridRows
