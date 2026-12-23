@@ -1,0 +1,107 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+.heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.desktop,
+.tidy {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+.desktop {
+  background:
+    radial-gradient(circle at 37% 62%, #35539a55, transparent 14%),
+    radial-gradient(circle at 44% 58%, #6b4a9a55, transparent 10%),
+    radial-gradient(circle at 34% 70%, #1c2f7acc, transparent 24%),
+    #04071a;
+}
+.tidy {
+  background: #0b1220;
+}
+.window {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+}
+.desktop .window {
+  border-top: 14px solid #15161c;
+  box-shadow: 0 0 0 2px #0009;
+}
+.tidy .window {
+  outline: 4px solid #0b1220;
+  outline-offset: -2px;
+}
+.bars,
+.popupBar {
+  flex: none;
+  background: #f0f0f4;
+  color: #44444c;
+  font: 15px/1 system-ui, sans-serif;
+}
+.bars {
+  height: 80px;
+}
+.popupBar {
+  height: 36px;
+}
+.tabs {
+  height: 40px;
+  padding: 6px 8px 0;
+}
+.tabs span {
+  display: inline-block;
+  max-width: 260px;
+  padding: 9px 16px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 0 3px #0003;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.address {
+  height: 28px;
+  margin: 4px 12% 4px;
+  padding: 7px 12px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #fff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popupBar .address {
+  margin: 0;
+  background: none;
+}
+.leftover {
+  flex: 1;
+  padding: 26px 32px;
+  color: #20123a;
+  font: 600 30px/1 system-ui, sans-serif;
+}
+.page {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.page iframe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  border: 0;
+  background: #fff;
+  transform-origin: 0 0;
+}

@@ -35,6 +35,8 @@ campus-hub/                         ← This repo (Next.js app)
 - `/configure` — Drag-and-drop dashboard configurator
 - `/display` — Fullscreen display renderer (shareable via URL)
 - `/gallery` — Browse all available widgets
+- `/unbc` — The UNBC weather TV rebuilt from the original web pages in frames;
+  `/unbc/?view=tidy` shows the same pages without browser bars or gaps
 - `/tv-setup` — TV/kiosk setup flow
 
 ## Getting Started

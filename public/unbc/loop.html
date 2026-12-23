@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>UNBC weather loop</title>
+    <meta name="viewport" content="width=device-width" />
+    <style>
+      html, body { height: 100%; margin: 0; overflow: hidden; }
+      body { display: flex; flex-direction: column; background: #fff; color: #111; font: 18px/36px system-ui, sans-serif; }
+      header { flex: none; display: flex; justify-content: space-between; gap: 16px; padding: 0 12px; background: #e8e8ec; white-space: nowrap; }
+      header b { overflow: hidden; text-overflow: ellipsis; }
+      time { font-variant-numeric: tabular-nums; }
+      .old time { padding: 0 8px; background: #ffd54a; }
+      img { flex: 1; min-height: 0; width: 100%; object-fit: contain; object-position: 0 0; }
+    </style>
+  </head>
+  <body>
+    <header><b id="name"></b><time id="time" role="status">Loading</time></header>
+    <img id="frame" alt="" />
+    <script>
+      // UNBC's own loop pages stop when they are framed: their script looks for its
+      // controls in `parent`, which is then another site. The pictures themselves may be
+      // shown anywhere, and their names hold only a time, so this page works out the
+      // names from the clock. It never reads UNBC's data and needs no server.
+      const MINUTE = 60e3, HOUR = 60 * MINUTE
+      const loops = {
+        surface: { name: 'Surface analysis', path: 'ANALYSIS/CMC/Surface/N-Hem-colour', type: 'gif', step: 6 * HOUR, count: 13, search: 8, delay: 120, hold: 1800 },
+        satellite: { name: 'GOES-West infrared', path: 'SATELLITE/IR/Goes-W/Alaska', type: 'jpg', step: HOUR, count: 13, search: 8, delay: 500, hold: 1000 },
+        radar: { name: 'Prince George radar, rain', path: 'RADAR/CASPG/CONV/cappi-rain', type: 'gif', step: 6 * MINUTE, minutes: true, count: 13, search: 20, delay: 80, hold: 2400 },
+        gfs: { name: 'GFS pressure and precipitation', path: 'PROG/GFS/slp-precip-BC', type: 'gif', step: 6 * HOUR, hours: 192, delay: 500, hold: 1000 },
+      }
+      const loop = loops[new URLSearchParams(location.search).get('show')] ?? loops.satellite
+      const picture = document.getElementById('frame')
+      const label = document.getElementById('time')
+      document.getElementById('name').textContent = picture.alt = loop.name
+
+      const pad = (number, length = 2) => String(number).padStart(length, '0')
+      const day = (date) => date.getUTCFullYear() + pad(date.getUTCMonth() + 1) + pad(date.getUTCDate())
+      const address = (stamp) =>
+        `https://cyclone.unbc.ca/wxv_db/${loop.path}/${loop.path.replaceAll('/', '_')}_${stamp}.${loop.type}`
+      const observed = (time) => {
+        const date = new Date(time)
+        const minutes = loop.minutes ? pad(date.getUTCMinutes()) : ''
+        return address(`${day(date)}_${pad(date.getUTCHours())}${minutes}Z`)
+      }
+      const forecast = (run, hours) => {
+        const date = new Date(run)
+        return address(`${day(date)}${pad(date.getUTCHours())}_${pad(hours, 3)}HR`)
+      }
+      const loaded = new Map()
+      const load = (url) =>
+        loaded.has(url)
+          ? Promise.resolve(true)
+          : new Promise((done) => {
+              const image = new Image()
+              image.onload = () => { loaded.set(url, image); done(true) }
+              image.onerror = () => done(false)
+              image.src = url
+            })
+      const loadAll = async (frames) => {
+        const found = await Promise.all(frames.map(({ url }) => load(url)))
+        return frames.filter((_, index) => found[index])
+      }
+
+      // Step back from now to the newest picture there is, then load the ones before it.
+      async function latest() {
+        const newest = Math.floor(Date.now() / loop.step) * loop.step
+        if (loop.hours) {
+          for (let back = 0; back < 6; back++) {
+            const run = newest - back * loop.step
+            // The last hour arrives last, so its picture means that the run is complete.
+            if (!(await load(forecast(run, loop.hours)))) continue
+            const hours = Array.from({ length: loop.hours / 6 }, (_, index) => (index + 1) * 6)
+            return loadAll(hours.map((hour) => ({ url: forecast(run, hour), time: run + hour * HOUR, issued: run })))
+          }
+          return []
+        }
+        for (let back = 0; back < loop.search; back++) {
+          const last = newest - back * loop.step
+          if (!(await load(observed(last)))) continue
+          return loadAll(
+            Array.from({ length: loop.count }, (_, index) => last - (loop.count - 1 - index) * loop.step)
+              .map((time) => ({ url: observed(time), time, issued: time })),
+          )
+        }
+        return []
+      }
+
+      let frames = []
+      let current = -1
+      const written = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Vancouver', weekday: 'short', month: 'short', day: 'numeric',
+        hour: 'numeric', minute: '2-digit',
+      })
+      function play() {
+        if (frames.length) {
+          current = (current + 1) % frames.length
+          picture.src = frames[current].url
+          label.textContent = written.format(frames[current].time)
+        }
+        setTimeout(play, current === frames.length - 1 ? loop.hold : loop.delay)
+      }
+      async function refresh() {
+        const found = await latest()
+        // Without an answer the loop on screen goes on, and its time shows how old it is.
+        if (found.length) {
+          frames = found
+          current = Math.min(current, frames.length - 1)
+          const wanted = new Set(frames.map(({ url }) => url))
+          for (const url of loaded.keys()) if (!wanted.has(url)) loaded.delete(url)
+        } else if (!frames.length) label.textContent = 'No pictures yet'
+        const issued = frames.at(-1)?.issued ?? 0
+        document.body.classList.toggle('old', Date.now() - issued > (loop.minutes ? HOUR : loop.step * 4))
+        setTimeout(refresh, frames.length ? Math.min(loop.step, 10 * MINUTE) : MINUTE)
+      }
+      refresh()
+      play()
+    </script>
+  </body>
+</html>

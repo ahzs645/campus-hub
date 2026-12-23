@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Prince George Forecast by ECCC</title>
+    <meta name="viewport" content="width=device-width" />
+    <style>
+      body { margin: 0; background: #b3c7f0; color: #111; font: 17px/1.35 Georgia, 'Noto Serif', serif; }
+      h1 { margin: 0; padding: 22px 8px; font-size: 25px; text-align: center; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { border: 1px solid #b3c7f0; padding: 5px 7px; vertical-align: top; }
+      th { width: 96px; background: #dfe8fb; }
+      th img { display: block; margin: 4px auto 0; height: 40px; }
+      td { background: #f7f6ea; }
+      p { margin: 0; padding: 14px 10px; }
+    </style>
+  </head>
+  <body>
+    <h1>Prince George Forecast by ECCC</h1>
+    <table><tbody id="periods"></tbody></table>
+    <p id="issued" role="status">Loading</p>
+    <script>
+      // Environment Canada's API may be read from any site, so this needs no server.
+      const api = 'https://api.weather.gc.ca/collections/citypageweather-realtime/items/bc-79?f=json&lang=en'
+      const cell = (tag, text) => Object.assign(document.createElement(tag), { textContent: text })
+      async function load() {
+        let wait = 30 * 60e3
+        const issued = document.getElementById('issued')
+        try {
+          const response = await fetch(api)
+          if (!response.ok) throw new Error(response.status)
+          const { forecasts, timestamp } = (await response.json()).properties.forecastGroup
+          document.getElementById('periods').replaceChildren(
+            ...forecasts.map(({ period, textSummary, abbreviatedForecast }) => {
+              const row = document.createElement('tr')
+              const name = cell('th', period.value.en)
+              name.scope = 'row'
+              const icon = abbreviatedForecast?.icon?.url
+              if (icon?.startsWith('https://weather.gc.ca/'))
+                name.append(Object.assign(new Image(), { src: icon, alt: '' }))
+              row.append(name, cell('td', textSummary.en))
+              return row
+            }),
+          )
+          issued.textContent =
+            'Issued ' +
+            new Date(timestamp.en).toLocaleString('en-CA', {
+              timeZone: 'America/Vancouver', weekday: 'long', month: 'long', day: 'numeric',
+              year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+            })
+        } catch {
+          issued.textContent = 'Could not reach Environment Canada. Trying again.'
+          wait = 60e3
+        }
+        setTimeout(load, wait)
+      }
+      load()
+    </script>
+  </body>
+</html>
