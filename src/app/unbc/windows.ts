@@ -18,8 +18,14 @@ export interface WallWindow {
   popup?: boolean;
   /** Place in the tidy layout, which has no browser bars and no gaps. */
   tidy?: Rect;
+  /** Another view of the page for the tidy layout, where its window has another shape. */
+  tidyUrl?: string;
+  /** Named in a bar above it in the tidy layout, for a page that does not say what it is. */
+  credit?: string;
   /** The part of the page worth showing in the tidy layout, in page pixels. */
   crop?: Rect;
+  /** Page height to load for the crop, to leave out what is at the bottom of it. */
+  pageHeight?: number;
   /** The address on the original's bar, where this site stands in for that page. */
   address?: string;
   /**
@@ -135,6 +141,11 @@ export const WINDOWS: WallWindow[] = [
     id: 'wind',
     title: 'Wind at 250 hPa',
     url: 'https://earth.nullschool.net/#current/wind/isobaric/250hPa/orthographic=-122.67,52.71,530',
+    // Far enough out to know the continent, without the page's own menu button.
+    tidyUrl: 'https://earth.nullschool.net/#current/wind/isobaric/250hPa/orthographic=-115,48,330',
+    credit: 'earth.nullschool.net',
+    crop: [0, 82, 512, 724],
+    pageHeight: 880,
     original: [3290, 1560, 508, 580],
     tidy: [3328, 1400, 512, 760],
     reload: 3600,

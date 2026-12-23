@@ -10,7 +10,8 @@ import styles from './unbc.module.css';
  * and swaps when it is ready, so the TV never shows a blank window. When the
  * site cannot be reached the old page stays.
  */
-function Page({ window: { title, url, reload, crop }, tidy }: { window: WallWindow; tidy: boolean }) {
+function Page({ window: { title, url: originalUrl, tidyUrl, reload, crop, pageHeight }, tidy }: { window: WallWindow; tidy: boolean }) {
+  const url = tidy ? (tidyUrl ?? originalUrl) : originalUrl;
   const [frames, setFrames] = useState([0]);
   const latest = useRef(0);
 
@@ -60,7 +61,7 @@ function Page({ window: { title, url, reload, crop }, tidy }: { window: WallWind
             onLoad={() => setFrames((shown) => (shown.at(-1) === frame ? [frame] : shown))}
             style={{
               width: left + width,
-              height: top + height,
+              height: tidy && pageHeight ? pageHeight : top + height,
               transform: `scale(${scale}) translate(${-left}px, ${-top}px)`,
               zIndex: frame === frames[0] ? 1 : 0,
             }}
@@ -114,6 +115,12 @@ function Wall() {
                 style={{ left, top, width, height }}
               >
                 {!tidy && <Bars {...entry} />}
+                {tidy && entry.credit && (
+                  <header className={styles.caption}>
+                    <strong>{entry.title}</strong>
+                    <span>{entry.credit}</span>
+                  </header>
+                )}
                 {entry.url ? (
                   <Page window={entry} tidy={tidy} />
                 ) : (
