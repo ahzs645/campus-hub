@@ -22,7 +22,11 @@ export interface WallWindow {
   crop?: Rect;
   /** The address on the original's bar, where this site stands in for that page. */
   address?: string;
-  /** Seconds between reloads. Pages that refresh themselves have none. */
+  /**
+   * Seconds between reloads. Pages that refresh themselves have none. UNBC draws
+   * its charts anew every 5 or 10 minutes, and a chart loaded while it is being
+   * written is cut off. These times stay out of step, so that cannot repeat.
+   */
   reload?: number;
 }
 
@@ -80,7 +84,7 @@ export const WINDOWS: WallWindow[] = [
     original: [2716, 44, 590, 852],
     tidy: [2733, 791, 595, 740],
     crop: [8, 100, 595, 740],
-    reload: 600,
+    reload: 250,
   },
   {
     id: 'gfs',
@@ -116,7 +120,7 @@ export const WINDOWS: WallWindow[] = [
     original: [1180, 1544, 1430, 560],
     tidy: [1071, 1328, 998, 832],
     crop: [8, 53, 1500, 1250],
-    reload: 300,
+    reload: 170,
   },
   {
     id: 'radar',
